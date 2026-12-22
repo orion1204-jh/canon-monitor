@@ -54,7 +54,7 @@ async function scrapeProducts() {
       return Array.from(items).map(item => {
         const name = item.querySelector('.product-title')?.innerText.trim();
         const price = item.querySelector('.price')?.innerText.trim();
-        const isSoldOut = item.querySelector('.status-list .status')?.innerText.includes('일시품절') || false;
+        const isSoldOut = item.querySelector('.status-list')?.innerText.includes('일시품절') || false;
         const link = item.querySelector('.product-title a')?.href;
         
         return { name, price, isSoldOut, link };

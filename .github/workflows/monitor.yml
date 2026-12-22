@@ -2,7 +2,7 @@ name: Canon Product Monitor
 
 # GitHub 스케줄은 몇 시간씩 지연되므로, 한 번 시작된 실행이 내부에서
 # INTERVAL_SECONDS마다 반복 확인하다가 LOOP_MINUTES 후 종료한다.
-# 매시간 스케줄 + concurrency 대기열 덕분에 끝나면 다음 실행이 바로 이어진다.
+# 끝날 때 다음 실행을 직접 띄워 이어 가고, 매시간 스케줄은 끊겼을 때의 복구용이다.
 # (공개 저장소에서는 Actions 사용량 무제한)
 #
 # 일부 러너(IP)는 캐논 사이트 접속이 아예 막혀서 그 실행 내내 실패한다.
@@ -25,7 +25,7 @@ on:
 
 permissions:
   contents: write
-  actions: write # 접속이 막힌 러너에서 새 실행을 띄우기 위함
+  actions: write # 다음 실행(또는 새 러너)을 직접 띄우기 위함
 
 concurrency:
   group: canon-monitor
@@ -79,20 +79,26 @@ jobs:
               echo "::warning::Monitor run failed ($fails in a row on this runner)"
             fi
             git add data/products.json data/status.json
-            if git commit -q -m "Update product data [skip ci]"; then
+            git commit -q -m "Update product data [skip ci]" || true
+            # 지난번에 push하지 못한 커밋도 다시 시도
+            if [ "$(git rev-list --count "origin/$GITHUB_REF_NAME..HEAD")" -gt 0 ]; then
               # 데이터 파일 충돌 시 방금 만든(최신) 쪽을 우선
               if git pull -q --rebase -X theirs origin "$GITHUB_REF_NAME"; then
                 git push -q || echo "::warning::Push failed"
               else
-                git rebase --abort; echo "::warning::Pull failed"
+                git rebase --abort || true; echo "::warning::Pull failed"
               fi
             fi
             if [ "$fails" -ge 2 ] && [ "$REROLL" -lt "$MAX_REROLLS" ]; then
               echo "::warning::이 러너에서 연속 실패 → 새 러너로 다시 실행 (reroll $(( REROLL + 1 )))"
               gh workflow run monitor.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" \
                 -f loop_minutes="$LOOP_MINUTES" -f interval_seconds="$INTERVAL_SECONDS" \
-                -f reroll=$(( REROLL + 1 )) && break
+                -f reroll=$(( REROLL + 1 )) && exit 0
             fi
             [ $(( $(date +%s) + INTERVAL_SECONDS )) -lt "$end" ] || break
             sleep "$INTERVAL_SECONDS"
           done
+          if [ "$LOOP_MINUTES" -gt 0 ]; then
+            gh workflow run monitor.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" \
+              || echo "::warning::다음 실행을 띄우지 못함 → 스케줄이 복구할 때까지 대기"
+          fi
