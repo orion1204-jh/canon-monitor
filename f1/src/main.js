@@ -50,7 +50,7 @@ async function start() {
     const v = VIEWS[name], t = V(...v.t), d = V(...v.p).sub(t), tan = Math.tan(camera.fov * Math.PI / 360);
     const fit = Math.max(v.w / 2 / (tan * camera.aspect), v.h / 2 / tan) * 1.12 + (name === 'wheel' || name === 'cockpit' ? 0.1 : name === 'hero' ? 0.8 : 0.9);
     const tall = camera.aspect < 1;
-    if (name === 'hero' && tall) { d.set(5.6, 2.3, 2.9); return { t, p: t.clone().add(d.setLength(fit * 1.2)) }; }
+    if (name === 'hero' && tall) { d.set(5.6, 2.3, 2.9); return { t, p: t.clone().add(d.setLength(fit * 0.85)) }; }
     if (name === 'top' && tall) { d.set(0.01, 7.6, 0); return { t, p: t.clone().add(d.setLength(Math.max(v.h / 2 / (tan * camera.aspect), v.w / 2 / tan) * 1.26 + 0.9)) }; }
     return { t, p: t.clone().add(d.setLength(fit)) };
   };
@@ -82,6 +82,7 @@ async function start() {
     const w = innerWidth, h = innerHeight; if (!w || !h) return;
     renderer.setPixelRatio(Math.min(devicePixelRatio, q.dpr)); renderer.setSize(w, h, false);
     camera.aspect = w / h;
+    ctl.maxDistance = camera.aspect < 1 ? 34 : 15; // 세로 화면은 차 전체를 담으려면 더 멀어져야 한다
     // HUD가 차지하는 만큼 화면 중심을 살짝 위로
     camera.setViewOffset(w, h, 0, w <= 720 ? 58 : Math.min(34, h * 0.04), w, h); camera.updateProjectionMatrix();
     if (view && !fly) go(view, 0);
