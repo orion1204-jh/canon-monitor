@@ -31,7 +31,7 @@ async function sendNotification(message) {
         text,
         parse_mode: 'HTML',
         disable_web_page_preview: true
-      });
+      }, { timeout: 30000 });
     }
     console.log('Telegram notification sent successfully');
     return true;

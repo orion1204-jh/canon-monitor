@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { scrapeProducts } = require('./scraper');
 const { sendNotification } = require('./notifier');
+const { compareProducts, hasProductId } = require('./compare');
 
 const DATA_PATH = path.join(__dirname, '../data/products.json');
 const STATUS_PATH = path.join(__dirname, '../data/status.json');
@@ -37,11 +38,7 @@ function escapeHtml(text) {
     .replace(/"/g, '&quot;');
 }
 
-// 상품 상세 ID가 있는 링크가 이름보다 안정적인 키.
-// 사이트가 ID 없는 링크(".../detailview/")를 주는 상품도 있어서, 그때는 이름으로 대체
 const SHOP_URL = 'https://m.estore.kr.canon/planshop/refurmain';
-const hasProductId = p => /\/\d+$/.test(p.link || '');
-const keyOf = p => (hasProductId(p) ? p.link : p.name);
 const priceNum = p => Number(String(p.price ?? '').replace(/[^0-9]/g, '')) || null;
 
 function formatItem(item, extra = '') {
@@ -83,15 +80,14 @@ async function main() {
 
   // 2. Load saved products
   const savedProducts = readJson(DATA_PATH, []);
-  const savedByKey = new Map(savedProducts.map(p => [keyOf(p), p]));
+  const { pairs, gone } = compareProducts(savedProducts, currentProducts);
 
   // 3. Compare: 신규 / 재입고 / 가격 인하
   const newItems = [];
   const restocked = [];
   const priceDrops = [];
-  for (const item of currentProducts) {
+  for (const { item, prev } of pairs) {
     if (item.isSoldOut || !matchesKeywords(item)) continue;
-    const prev = savedByKey.get(keyOf(item));
     if (!prev) {
       newItems.push(item);
     } else if (prev.isSoldOut) {
@@ -128,7 +124,7 @@ async function main() {
   if (!notified) {
     return recordFailure('텔레그램 알림 전송 실패');
   }
-  writeJson(DATA_PATH, currentProducts);
+  writeJson(DATA_PATH, [...currentProducts, ...gone]);
 
   // 5. 하루 한 번(KST 기준) 정상 작동 알림
   const status = readJson(STATUS_PATH, {});
