@@ -24,12 +24,6 @@
     "link": "https://m.estore.kr.canon/estore/detailview/43640"
   },
   {
-    "name": "[B등급] EOS R5 Mark II",
-    "price": "3,613,350",
-    "isSoldOut": false,
-    "link": "https://m.estore.kr.canon/estore/detailview/41535"
-  },
-  {
     "name": "[S등급] EOS R8 (Body)",
     "price": "1,754,100",
     "isSoldOut": false,
@@ -64,5 +58,11 @@
     "price": "331,500",
     "isSoldOut": false,
     "link": "https://m.estore.kr.canon/estore/detailview/19954"
+  },
+  {
+    "name": "[B등급] EOS R5 Mark II",
+    "price": "3,613,350",
+    "isSoldOut": true,
+    "link": "https://m.estore.kr.canon/estore/detailview/41535"
   }
 ]
