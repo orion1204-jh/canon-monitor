@@ -78,7 +78,9 @@ jobs:
               fails=$(( fails + 1 ))
               echo "::warning::Monitor run failed ($fails in a row on this runner)"
             fi
-            git add data/products.json data/status.json
+            # 북오프 실패는 캐논의 fails(러너 교체 판단)에 넣지 않는다
+            node src/bookoff.js || echo "::warning::Bookoff check failed"
+            git add data/products.json data/status.json data/bookoff.json
             git commit -q -m "Update product data [skip ci]" || true
             # 지난번에 push하지 못한 커밋도 다시 시도
             if [ "$(git rev-list --count "origin/$GITHUB_REF_NAME..HEAD")" -gt 0 ]; then
