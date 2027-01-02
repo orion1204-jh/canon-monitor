@@ -1,0 +1,28 @@
+name: Bookoff probe (temporary)
+on:
+  push:
+    branches: [claude/bookoff-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: '22', cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: node --test
+      - name: Real product, real script (no Telegram secrets here)
+        run: node src/bookoff.js && cat data/bookoff.json
+      - name: In-stock product, pretending it was sold out before
+        run: |
+          node -e '
+            const { ITEM, check } = require("./src/bookoff");
+            const axios = require("axios");
+            ITEM.url = "https://shopping.bookoff.co.jp/used/0018755884";
+            const get = async () => (await axios.get(ITEM.url, { timeout: 30000 })).data;
+            check({ inStock: false }, get, async m => { console.log("WOULD SEND:", m); return true; })
+              .then(n => { console.log("NEXT", n); process.exit(n.inStock ? 0 : 1); });
+          '
